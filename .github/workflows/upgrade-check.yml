@@ -6,7 +6,7 @@ jobs:
   upgrade:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,6 +26,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: python3 ci/upgrade_check.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: shots }
+      - if: always()
+        run: |
+          git config user.name ci; git config user.email ci@localhost
+          git add -f shots; git commit -qm "Temporary: screenshots"; git pull -q --rebase; git push -q

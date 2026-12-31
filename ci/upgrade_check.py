@@ -24,6 +24,8 @@ def need(t):
     for _ in range(10):
         b=find(t)
         if b: print('OK  ',t,flush=True); return b
+        w=find('Wait')
+        if w and find("isn't responding"): sh('shell','input','tap',str((w[0]+w[2])//2),str((w[1]+w[3])//2))
         time.sleep(1)
     shot('FAIL'); print([x for x,_ in nodes() if x]); raise SystemExit('MISSING '+t)
 def tap(t):
@@ -38,6 +40,8 @@ def start(): sh('shell','am','start','-W','-n',P+'/.MainActivity'); time.sleep(3
 
 sh('root'); time.sleep(3); sh('wait-for-device')
 sh('shell','settings','put','global','auto_time','0')
+sh('shell','settings','put','global','hide_error_dialogs','1')
+time.sleep(40); sh('shell','am','force-stop','com.google.android.apps.nexuslauncher')
 sh('install','old.apk'); start()
 tap('Parent'); a=need("Kid's name"); tap("Kid's name"); sh('shell','input','text','Asha'); sh('shell','input','keyevent','4')
 tap('Kid'); shot('1-old-kid'); tap('Math'); tap('All Packed!'); need('All packed for tomorrow!'); shot('2-old-saved')
