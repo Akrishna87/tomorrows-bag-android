@@ -1,8 +1,8 @@
 # 🎒 Tomorrow's Bag
 
 A native Android app for tracking which notebooks a kid needs to bring to
-school the next day — no sign-up, no account, everything stays on the
-device.
+school the next day — no sign-up, no account, and no internet access. The
+only copy that can go to the cloud is an encrypted Android backup.
 
 ## Status
 
@@ -14,6 +14,8 @@ device.
       guessing), and history of past days
 - [x] Everything stored locally (Room database + SharedPreferences) — fully
       standalone, not connected to any account or the web version
+- [x] Android's own Google backup is used only when it is end-to-end
+      encrypted (Android 9+ with a screen lock); otherwise nothing is backed up
 
 ## Installing the latest build
 
