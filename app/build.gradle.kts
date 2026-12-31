@@ -40,6 +40,9 @@ android {
 
     buildTypes {
         release {
+            // The published APK is a release build (so it isn't debuggable), signed
+            // with the same key as earlier debug builds so it installs over them.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

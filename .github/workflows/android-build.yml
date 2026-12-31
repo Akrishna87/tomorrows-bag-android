@@ -59,24 +59,24 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Run tests and build the APK
+        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace
 
-      - name: Upload debug APK (build artifact, zipped)
+      - name: Upload APK (build artifact, zipped)
         uses: actions/upload-artifact@v4
         with:
-          name: tomorrows-bag-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: tomorrows-bag-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
       - name: Rename APK with the build number
-        # A fixed filename (app-debug.apk) risks a phone or browser reusing an
+        # A fixed filename (app-release.apk) risks a phone or browser reusing an
         # old cached/already-downloaded file of that exact name instead of
         # fetching the new one, so an uninstall+reinstall can silently end up
         # putting the same stale build back. A name that changes every build
         # makes that impossible.
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/app-debug-v${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/release/app-release.apk "tomorrows-bag-v${{ github.run_number }}.apk"
 
       - name: Publish APK to a rolling release (direct, unzipped download link)
         # Build artifacts (above) always get zipped by GitHub with no way
@@ -88,8 +88,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-debug
-          name: Latest debug build
+          name: Latest build
           body: Automatically updated on every push to main. Commit ${{ github.sha }}. Build #${{ github.run_number }} (versionCode ${{ github.run_number }}).
           prerelease: true
           make_latest: true
-          files: app/build/outputs/apk/debug/app-debug-v${{ github.run_number }}.apk
+          files: tomorrows-bag-v${{ github.run_number }}.apk

@@ -17,9 +17,9 @@ device.
 
 ## Installing the latest build
 
-Every push to `main` rebuilds the app and publishes a debug APK to a
-rolling [**Latest debug build**](../../releases/tag/latest-debug) release —
-download the `.apk` there and install it directly (allow installs from
+Every push to `main` runs the tests, rebuilds the app and publishes the APK
+to a rolling [**Latest build**](../../releases/tag/latest-debug) release —
+download the newest `.apk` there and install it directly (allow installs from
 this source when prompted).
 
 One-time note: the debug keystore (`app/debug.keystore`) is committed to
@@ -31,10 +31,10 @@ without first uninstalling the old one would fail with "App not installed."
 ## Building locally
 
 ```
-./gradlew assembleDebug
+./gradlew testDebugUnitTest assembleRelease
 ```
 
-The debug APK lands at `app/build/outputs/apk/debug/app-debug.apk`.
+The APK lands at `app/build/outputs/apk/release/app-release.apk`.
 
 ## Tech
 
