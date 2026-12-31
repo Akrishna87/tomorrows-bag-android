@@ -13,12 +13,6 @@ interface SubjectDao {
     @Query("SELECT * FROM subjects ORDER BY sortOrder ASC")
     fun observeAll(): Flow<List<SubjectEntity>>
 
-    @Query("SELECT COUNT(*) FROM subjects")
-    suspend fun count(): Int
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(subjects: List<SubjectEntity>)
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(subject: SubjectEntity)
 

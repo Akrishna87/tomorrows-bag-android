@@ -1,5 +1,7 @@
 package com.akrishna87.tomorrowsbag.ui.navigation
 
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -47,7 +49,10 @@ fun TomorrowsBagNavHost(viewModel: TomorrowsBagViewModel) {
         NavHost(
             navController = navController,
             startDestination = Screen.Kid.route,
-            modifier = androidx.compose.ui.Modifier.padding(innerPadding)
+            modifier = androidx.compose.ui.Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
         ) {
             composable(Screen.Kid.route) { KidScreen(viewModel) }
             composable(Screen.Parent.route) { ParentScreen(viewModel) }

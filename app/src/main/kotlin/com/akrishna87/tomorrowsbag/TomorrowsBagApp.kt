@@ -14,14 +14,7 @@ class TomorrowsBagApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        val database = AppDatabase.getInstance(this)
-        repository = TomorrowsBagRepository(
-            database.subjectDao(),
-            database.weeklyPlanDao(),
-            database.dailyPlanDao(),
-            database.packedSubjectDao(),
-            database.schoolHolidayDao()
-        )
+        repository = TomorrowsBagRepository(AppDatabase.getInstance(this))
         profilePrefs = ProfilePrefs(this)
     }
 }

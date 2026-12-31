@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akrishna87.tomorrowsbag.data.db.SubjectEntity
+import com.akrishna87.tomorrowsbag.ui.theme.Ink
 
 /** Big tappable tile used in Kid mode's subject grid, with a checkmark badge when selected. */
 @Composable
@@ -63,6 +64,8 @@ fun SubjectTile(
             Text(subject.emoji, fontSize = 30.sp)
             Text(
                 subject.name,
+                // Tiles are pastel in both themes, so the theme's light dark-mode text is unreadable here.
+                color = Ink,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,

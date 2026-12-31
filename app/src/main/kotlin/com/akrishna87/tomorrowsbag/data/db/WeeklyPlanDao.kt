@@ -12,9 +12,6 @@ interface WeeklyPlanDao {
     @Query("SELECT * FROM weekly_plan")
     fun observeAll(): Flow<List<WeeklyPlanEntity>>
 
-    @Query("SELECT subjectId FROM weekly_plan WHERE dayOfWeek = :dayOfWeek")
-    suspend fun subjectIdsForDay(dayOfWeek: Int): List<String>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: WeeklyPlanEntity)
 

@@ -2,18 +2,23 @@ package com.akrishna87.tomorrowsbag.ui.parent
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,7 +47,7 @@ fun ParentScreen(viewModel: TomorrowsBagViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            "Today: ${Dates.formatLong(Dates.today())}",
+            "Today: ${Dates.formatLong(uiState.today)}",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
@@ -90,7 +95,7 @@ private fun NamesAndClassSection(
 
 @Composable
 private fun TomorrowSummarySection(uiState: com.akrishna87.tomorrowsbag.ui.UiState) {
-    SectionCard(title = "🎒 Tomorrow — ${Dates.formatLong(Dates.tomorrow())}") {
+    SectionCard(title = "🎒 Tomorrow — ${Dates.formatLong(uiState.tomorrow)}") {
         val packedIds = uiState.tomorrowPackedSubjectIds
         when {
             packedIds == null -> Text(
@@ -104,10 +109,10 @@ private fun TomorrowSummarySection(uiState: com.akrishna87.tomorrowsbag.ui.UiSta
             else -> {
                 val names = uiState.subjects.filter { it.id in packedIds }.joinToString("   ") { "${it.emoji} ${it.name}" }
                 Text(names)
-                if (uiState.tomorrowNote.isNotBlank()) {
-                    Text("📝 ${uiState.tomorrowNote}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
             }
+        }
+        if (uiState.tomorrowNote.isNotBlank()) {
+            Text("📝 ${uiState.tomorrowNote}", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -120,7 +125,7 @@ private fun SchoolHolidaysSection(uiState: com.akrishna87.tomorrowsbag.ui.UiStat
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
-        val todayKey = Dates.key(Dates.today())
+        val todayKey = Dates.key(uiState.today)
         val upcoming = uiState.schoolHolidays.filter { it.date >= todayKey }.sortedBy { it.date }
         if (upcoming.isEmpty()) {
             Text("No upcoming dates added yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -134,11 +139,22 @@ private fun SchoolHolidaysSection(uiState: com.akrishna87.tomorrowsbag.ui.UiStat
 
         var dateText by remember { mutableStateOf("") }
         var nameText by remember { mutableStateOf("") }
+        var dateInvalid by remember { mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = dateText,
-                onValueChange = { dateText = it },
+                onValueChange = {
+                    dateText = it
+                    dateInvalid = false
+                },
                 label = { Text("YYYY-MM-DD") },
+                isError = dateInvalid,
+                supportingText = if (dateInvalid) {
+                    { Text("Use a real date, like 2027-01-05") }
+                } else {
+                    null
+                },
+                singleLine = true,
                 modifier = Modifier.weight(1f)
             )
             OutlinedTextField(
@@ -149,7 +165,9 @@ private fun SchoolHolidaysSection(uiState: com.akrishna87.tomorrowsbag.ui.UiStat
             )
         }
         Button(onClick = {
-            if (dateText.isNotBlank() && nameText.isNotBlank()) {
+            // The date is matched as text, so "2027-1-5" would never count as a holiday.
+            dateInvalid = !Dates.isValidKey(dateText.trim())
+            if (!dateInvalid && nameText.isNotBlank()) {
                 viewModel.addSchoolHoliday(dateText.trim(), nameText.trim())
                 dateText = ""
                 nameText = ""
@@ -158,6 +176,7 @@ private fun SchoolHolidaysSection(uiState: com.akrishna87.tomorrowsbag.ui.UiStat
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WeeklyPlanSection(uiState: com.akrishna87.tomorrowsbag.ui.UiState, viewModel: TomorrowsBagViewModel) {
     SectionCard(title = "🗓️ Usual weekly plan") {
@@ -166,11 +185,9 @@ private fun WeeklyPlanSection(uiState: com.akrishna87.tomorrowsbag.ui.UiState, v
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
-        var selectedDay by remember { mutableStateOf(viewModel.tomorrowDayOfWeek) }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        var selectedDay by remember { mutableStateOf(Dates.calendarDayOfWeek(uiState.tomorrow)) }
+        // Wraps: seven chips don't fit in one row on a phone, which hid Friday and Saturday.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Dates.weekdayShortNames.forEachIndexed { index, label ->
                 val dayOfWeek = index + 1
                 FilterChip(
@@ -182,15 +199,20 @@ private fun WeeklyPlanSection(uiState: com.akrishna87.tomorrowsbag.ui.UiState, v
         }
 
         val dayPlan = uiState.weeklyPlan[selectedDay].orEmpty().toSet()
-        RemovableChipFlow(
-            items = uiState.subjects.map { subject ->
-                val label = (if (subject.id in dayPlan) "✅ " else "") + "${subject.emoji} ${subject.name}"
-                label to { viewModel.toggleWeeklyPlanSubject(selectedDay, subject.id, subject.id in dayPlan) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            uiState.subjects.forEach { subject ->
+                val on = subject.id in dayPlan
+                FilterChip(
+                    selected = on,
+                    onClick = { viewModel.toggleWeeklyPlanSubject(selectedDay, subject.id, on) },
+                    label = { Text((if (on) "✅ " else "") + "${subject.emoji} ${subject.name}") }
+                )
             }
-        )
+        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ManageSubjectsSection(uiState: com.akrishna87.tomorrowsbag.ui.UiState, viewModel: TomorrowsBagViewModel) {
     SectionCard(title = "📓 Manage notebook list") {
@@ -200,25 +222,46 @@ private fun ManageSubjectsSection(uiState: com.akrishna87.tomorrowsbag.ui.UiStat
             val subject = editingSubject!!
             var emoji by remember(subject.id) { mutableStateOf(subject.emoji) }
             var name by remember(subject.id) { mutableStateOf(subject.name) }
+            var confirmingRemove by remember(subject.id) { mutableStateOf(false) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = emoji, onValueChange = { emoji = it }, modifier = Modifier.weight(0.3f), label = { Text("Icon") })
                 OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.weight(0.7f), label = { Text("Name") })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
-                    viewModel.renameSubject(subject, name.trim(), emoji.trim())
-                    editingSubject = null
+                    if (name.isNotBlank()) {
+                        viewModel.renameSubject(subject, name.trim(), emoji.trim().ifBlank { "⭐" })
+                        editingSubject = null
+                    }
                 }) { Text("Save") }
                 OutlinedButton(onClick = { editingSubject = null }) { Text("Cancel") }
+                TextButton(onClick = { confirmingRemove = true }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+            }
+            if (confirmingRemove) {
+                AlertDialog(
+                    onDismissRequest = { confirmingRemove = false },
+                    title = { Text("Remove ${subject.name}?") },
+                    text = { Text("It will also disappear from the weekly plan and from past days in History.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            viewModel.removeSubject(subject)
+                            editingSubject = null
+                        }) { Text("Remove") }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmingRemove = false }) { Text("Cancel") } }
+                )
             }
         }
 
-        RemovableChipFlow(
-            items = uiState.subjects.map { subject ->
-                "${subject.emoji} ${subject.name} ✏️" to { editingSubject = subject }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            uiState.subjects.forEach { subject ->
+                AssistChip(
+                    onClick = { editingSubject = subject },
+                    label = { Text("${subject.emoji} ${subject.name} ✏️") }
+                )
             }
-        )
-        Text("Tap ✏️ to rename a subject or change its icon.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text("Tap a subject to rename it, change its icon or remove it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         var newEmoji by remember { mutableStateOf("⭐") }
         var newName by remember { mutableStateOf("") }

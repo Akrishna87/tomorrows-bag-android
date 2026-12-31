@@ -5,10 +5,6 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 @Database(
     entities = [
@@ -39,7 +35,6 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         private fun build(context: Context): AppDatabase {
-            val seedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             return Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
@@ -48,12 +43,13 @@ abstract class AppDatabase : RoomDatabase() {
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
-                        // onCreate only fires on first real table access, which happens
-                        // after getInstance() has already assigned INSTANCE below, so
-                        // this coroutine (scheduled to run later, not inline) always
-                        // sees a non-null INSTANCE by the time it actually executes.
-                        seedScope.launch {
-                            INSTANCE?.subjectDao()?.insertAll(DefaultSubjects.seed)
+                        // Runs inside the transaction that creates the tables, so the
+                        // app can't be killed in between and end up with no subjects.
+                        DefaultSubjects.seed.forEach {
+                            db.execSQL(
+                                "INSERT INTO subjects (id, name, emoji, sortOrder) VALUES (?, ?, ?, ?)",
+                                arrayOf<Any>(it.id, it.name, it.emoji, it.sortOrder)
+                            )
                         }
                     }
                 })

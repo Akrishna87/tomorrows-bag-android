@@ -13,10 +13,10 @@ object Dates {
     private val shortFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
 
     fun today(): LocalDate = LocalDate.now()
-    fun tomorrow(): LocalDate = LocalDate.now().plusDays(1)
 
     fun key(date: LocalDate): String = date.format(keyFormatter)
     fun parseKey(key: String): LocalDate = LocalDate.parse(key, keyFormatter)
+    fun isValidKey(key: String): Boolean = runCatching { parseKey(key) }.isSuccess
 
     fun formatLong(date: LocalDate): String = date.format(longFormatter)
     fun formatShort(date: LocalDate): String {
@@ -38,7 +38,4 @@ object Dates {
     }
 
     val weekdayShortNames = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-
-    /** Index 0..6 matching [weekdayShortNames], for the given Calendar.DAY_OF_WEEK value. */
-    fun weekdayIndex(calendarDayOfWeek: Int): Int = calendarDayOfWeek - 1
 }
