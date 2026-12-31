@@ -24,11 +24,19 @@ to a rolling [**Latest build**](../../releases/tag/latest-debug) release —
 download the newest `.apk` there and install it directly (allow installs from
 this source when prompted).
 
-One-time note: the debug keystore (`app/debug.keystore`) is committed to
-the repo on purpose, so every CI build is signed with the same key. Without
-it, each fresh CI runner would generate its own random debug key, making
-every build "update-incompatible" with the last — installing a new APK
-without first uninstalling the old one would fail with "App not installed."
+## Signing
+
+Android takes an update only from the key that signed the installed app. The first
+builds used `app/debug.keystore`, which is public, so published builds are signed with
+a private key, `signing/release.p12`, which is locked with the `RELEASE_KEY_PASSWORD`
+repository secret. `signing/rotation.lineage` tells phones that it took over from the
+old key, so installed copies update in place and Android 9+ then refuses the old key.
+Android 8 only knows the old one.
+
+To set it up once, add the secret (at least 20 random characters, and keep a copy in a
+password manager: without it no more updates can be made), then run the
+[Signing key](../../actions/workflows/signing-key.yml) workflow. Until then, builds use
+the old key.
 
 ## Building locally
 
