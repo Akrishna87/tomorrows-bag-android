@@ -13,10 +13,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: "17"
@@ -62,21 +62,29 @@ jobs:
       - name: Run tests and build the APK
         run: ./gradlew testDebugUnitTest assembleRelease --stacktrace
 
+      # Pull requests from forks can't read the secret, so they only build and test.
+      - name: Sign the APK
+        if: github.event_name != 'pull_request'
+        env:
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: bash ci/sign.sh app/build/outputs/apk/release/app-release.apk tomorrows-bag.apk
+
       - name: Upload APK (build artifact, zipped)
-        uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: tomorrows-bag-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: tomorrows-bag.apk
           if-no-files-found: error
 
       - name: Rename APK with the build number
-        # A fixed filename (app-release.apk) risks a phone or browser reusing an
+        # A fixed filename (tomorrows-bag.apk) risks a phone or browser reusing an
         # old cached/already-downloaded file of that exact name instead of
         # fetching the new one, so an uninstall+reinstall can silently end up
         # putting the same stale build back. A name that changes every build
         # makes that impossible.
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: cp app/build/outputs/apk/release/app-release.apk "tomorrows-bag-v${{ github.run_number }}.apk"
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: cp tomorrows-bag.apk "tomorrows-bag-v${{ github.run_number }}.apk"
 
       - name: Publish APK to a rolling release (direct, unzipped download link)
         # Build artifacts (above) always get zipped by GitHub with no way
@@ -84,8 +92,8 @@ jobs:
         # instead, so this keeps one rolling "latest-debug" release
         # updated with the newest APK on every push to main, giving a
         # direct, non-zip download link that changes name every build.
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: latest-debug
           name: Latest build
