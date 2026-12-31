@@ -18,7 +18,8 @@ def nodes():
         time.sleep(1)
     raise SystemExit('no ui dump')
 def find(t,n=0):
-    f=[b for x,b in nodes() if x and t in x]
+    ns=[(x,b) for x,b in nodes() if x]
+    f=[b for x,b in ns if x==t] or [b for x,b in ns if t in x]
     return f[n] if len(f)>n else None
 def need(t):
     for _ in range(10):
